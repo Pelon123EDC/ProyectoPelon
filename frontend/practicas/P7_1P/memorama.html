@@ -1,0 +1,539 @@
+// ============================================
+// JUEGO DE MEMORIA CON NODE.JS Y EXPRESS (Neo Neon UI)
+// ============================================
+
+const express = require('express');
+const path = require('path');
+const fs = require('fs');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(express.static('public'));
+app.use(express.json());
+
+// Datos del juego
+const gameData = {
+  emojis: ['🐶', '🐱', '🐼', '🦊', '🐸', '🦄'],
+  scores: []
+};
+
+// Rutas
+app.get('/', (req, res) => {
+  const htmlContent = generateGameHTML();
+  res.send(htmlContent);
+});
+
+app.get('/api/game-config', (req, res) => {
+  let cardValues = [];
+  gameData.emojis.forEach(e => cardValues.push(e, e));
+  cardValues = shuffleArray(cardValues);
+  res.json({ cards: cardValues, totalPairs: gameData.emojis.length });
+});
+
+app.post('/api/save-score', (req, res) => {
+  const { attempts, time, efficiency } = req.body;
+  if (attempts == null || time == null || efficiency == null) {
+    return res.status(400).json({ error: 'Datos incompletos' });
+  }
+  const score = {
+    id: Date.now(),
+    attempts: parseInt(attempts),
+    time: parseInt(time),
+    efficiency: parseFloat(efficiency),
+    date: new Date().toISOString()
+  };
+  gameData.scores.push(score);
+  gameData.scores.sort((a, b) => b.efficiency - a.efficiency);
+  gameData.scores = gameData.scores.slice(0, 10);
+  res.json({ message: 'Puntuación guardada', score });
+});
+
+app.get('/api/leaderboard', (req, res) => {
+  res.json({ scores: gameData.scores.slice(0, 5) });
+});
+
+// Utilidades
+function shuffleArray(array) {
+  let shuffled = [...array];
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  return shuffled;
+}
+
+function generateGameHTML() {
+  return `
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Juego de Memoria – Neo Neon</title>
+  <style>
+    /* Tipografías futuristas */
+    @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500;700&display=swap');
+
+    :root{
+      --bg:#0a0f16;
+      --panel: rgba(255,255,255,0.06);
+      --panel-2: rgba(255,255,255,0.1);
+      --ink:#e8f1ff;
+      --muted:#a6b3c7;
+
+      --neon-1:#00eaff;   /* cian */
+      --neon-2:#ff53d9;   /* magenta */
+      --neon-3:#ffe066;   /* amarillo */
+      --good:#51cf66;
+      --bad:#ff6b6b;
+
+      --ring: 0 0 0 1px rgba(255,255,255,.08) inset, 0 10px 30px rgba(0,0,0,.25);
+      --radius: 16px;
+    }
+
+    *{box-sizing:border-box;margin:0;padding:0}
+    html,body{height:100%}
+    body{
+      font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(1200px 700px at 10% -10%, rgba(0,234,255,.18), transparent 60%),
+        radial-gradient(900px 600px at 90% 0%, rgba(255,83,217,.16), transparent 60%),
+        linear-gradient(180deg, #060a0f, var(--bg));
+      overflow-x: hidden;
+      animation: bgShift 16s ease-in-out infinite alternate;
+    }
+    @keyframes bgShift{
+      0%{ background-position: 0 0, 0 0, 0 0 }
+      100%{ background-position: 10% -5%, -10% 8%, 0 0 }
+    }
+
+    /* Encabezado */
+    .game-header{
+      text-align:center; margin-bottom: 22px;
+      padding: 12px 16px;
+      backdrop-filter: blur(10px);
+    }
+    .game-title{
+      font-family: 'Orbitron', sans-serif;
+      font-size: clamp(1.8rem, 3.5vw, 2.6rem);
+      letter-spacing: 1px;
+      background: linear-gradient(90deg, var(--neon-1), var(--neon-2), var(--neon-3));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      text-shadow: 0 0 16px rgba(0,234,255,.25), 0 0 28px rgba(255,83,217,.15);
+      margin-bottom: 8px;
+    }
+    .server-info{
+      display:inline-block;
+      font-size: .9rem; color: var(--muted);
+      border: 1px solid rgba(255,255,255,.12);
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(255,255,255,.05);
+    }
+
+    /* Panel de stats (glass) */
+    .stats-panel{
+      display:flex; gap:16px; flex-wrap:wrap; justify-content:center;
+      margin: 18px 0 22px;
+    }
+    .stat-item{
+      min-width: 128px; text-align:center;
+      background: var(--panel); border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,.14); padding: 14px 18px;
+      box-shadow: var(--ring);
+    }
+    .stat-label{ font-size:.9rem; color: var(--muted); margin-bottom: 4px }
+    .stat-value{ font-family:'Orbitron', sans-serif; font-size: 1.6rem }
+
+    /* Tablero */
+    .game-board{
+      display:grid; gap: 14px;
+      grid-template-columns: repeat(4, minmax(0, 120px));
+      width: 100%; max-width: 520px;
+      margin-bottom: 24px;
+    }
+
+    /* Cartas (flip neón) */
+    .card{
+      position: relative; width:100%; height: 120px; perspective: 1000px; cursor:pointer;
+      animation: cardAppear .6s ease-out both;
+    }
+    @keyframes cardAppear{
+      from{ opacity:0; transform: translateY(12px) }
+      to{ opacity:1; transform: translateY(0) }
+    }
+    .card-inner{
+      position:relative; width:100%; height:100%;
+      transform-style: preserve-3d; transition: transform .6s ease;
+      border-radius: var(--radius);
+    }
+    .card.flipped .card-inner{ transform: rotateY(180deg) }
+
+    .card-front, .card-back{
+      position:absolute; inset:0;
+      display:grid; place-items:center;
+      backface-visibility: hidden; border-radius: var(--radius);
+      border: 1px solid rgba(255,255,255,.14);
+      box-shadow: var(--ring);
+    }
+    .card-front{
+      background: linear-gradient(135deg, rgba(0,234,255,.18), rgba(255,83,217,.18));
+      color:#fff; font-size: 2.2rem; transform: rotateY(180deg);
+      text-shadow: 0 0 10px rgba(0,234,255,.5);
+    }
+    .card-back{
+      background:
+        radial-gradient(120px 80px at 20% 20%, rgba(255,255,255,.12), transparent 60%),
+        linear-gradient(135deg, #111926, #0e1420);
+      color: #cfe7ff; font-size: 1.6rem; letter-spacing:.6px;
+    }
+    .card-back::after{
+      content:"?";
+      font-family: 'Orbitron', sans-serif; font-size: 1.8rem;
+      color:#9ad8ff; text-shadow: 0 0 12px rgba(0,234,255,.6);
+    }
+
+    .card.matched .card-front{
+      background: linear-gradient(135deg, rgba(81,207,102,.35), rgba(0,234,255,.25));
+      animation: pulse .6s ease-in-out;
+      border-color: rgba(0,234,255,.45);
+      box-shadow:
+        0 0 0 1px rgba(0,234,255,.25) inset,
+        0 0 22px rgba(0,234,255,.25),
+        var(--ring);
+    }
+    @keyframes pulse{
+      0%{ transform: rotateY(180deg) scale(1) }
+      50%{ transform: rotateY(180deg) scale(1.06) }
+      100%{ transform: rotateY(180deg) scale(1) }
+    }
+
+    /* Controles */
+    .controls{
+      display:flex; gap:14px; flex-wrap:wrap; justify-content:center; margin-bottom: 8px;
+    }
+    .btn{
+      appearance:none; border:none; cursor:pointer; border-radius: 999px;
+      padding: 12px 24px; font-weight:700; font-size: 1rem;
+      transition: transform .15s ease, box-shadow .25s ease, background .25s ease;
+      box-shadow: var(--ring);
+    }
+    .btn-restart{
+      background: linear-gradient(90deg, var(--neon-1), var(--neon-2)); color:#031016;
+      border: 1px solid rgba(255,255,255,.16);
+    }
+    .btn-scores{
+      background: linear-gradient(90deg, #1c2533, #121a27);
+      color:#cfe7ff; border: 1px solid rgba(255,255,255,.16);
+    }
+    .btn:hover{ transform: translateY(-2px) }
+
+    /* Modal */
+    .modal{
+      display:none; position: fixed; inset:0;
+      background: rgba(4,8,14,.78); z-index: 50;
+      align-items:center; justify-content:center;
+      padding: 22px;
+    }
+    .modal-content{
+      width: 100%; max-width: 460px;
+      background: rgba(18,26,39,.9); color: var(--ink);
+      border: 1px solid rgba(255,255,255,.14);
+      border-radius: 18px; box-shadow: var(--ring);
+      padding: 28px; text-align: center; backdrop-filter: blur(8px);
+      max-height: 82vh; overflow:auto;
+    }
+    .modal-title{
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2rem; margin-bottom: 8px;
+      background: linear-gradient(90deg, var(--neon-1), var(--good));
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      text-shadow: 0 0 14px rgba(0,234,255,.25);
+    }
+    .modal-stats{ color: var(--muted); margin-bottom: 18px }
+
+    /* Tabla */
+    .leaderboard-table{
+      width:100%; border-collapse: collapse; margin-top: 10px; font-size: .98rem;
+    }
+    .leaderboard-table th, .leaderboard-table td{
+      padding: 10px 8px; border-bottom: 1px solid rgba(255,255,255,.1); text-align: left;
+    }
+    .leaderboard-table th{
+      color:#a8c6ff; font-weight:700; background: rgba(255,255,255,.04);
+    }
+
+    /* Loading */
+    .loading{
+      display:inline-block; width: 22px; height: 22px;
+      border: 3px solid rgba(255,255,255,.35); border-top-color: transparent; border-radius: 50%;
+      animation: spin 1s linear infinite;
+    }
+    @keyframes spin{ to{ transform: rotate(360deg) } }
+
+    /* Responsive */
+    @media (max-width: 520px){
+      .game-board{ grid-template-columns: repeat(3, 1fr); gap: 12px; max-width: 400px }
+      .card{ height: 100px }
+      .game-title{ font-size: 1.9rem }
+      .stat-item{ min-width: 112px }
+    }
+  </style>
+</head>
+<body>
+  <!-- Encabezado -->
+  <div class="game-header">
+    <h1 class="game-title">🧠 Memory Neon</h1>
+    <div class="server-info">🚀 Node.js + Express · UI Neo-Neon</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-panel">
+    <div class="stat-item">
+      <div class="stat-label">Intentos</div>
+      <div class="stat-value" id="attempts">0</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Tiempo</div>
+      <div class="stat-value" id="timer">00:00</div>
+    </div>
+    <div class="stat-item">
+      <div class="stat-label">Pares</div>
+      <div class="stat-value" id="pairs">0/6</div>
+    </div>
+  </div>
+
+  <!-- Tablero -->
+  <div class="game-board" id="gameBoard">
+    <div class="loading"></div>
+  </div>
+
+  <!-- Controles -->
+  <div class="controls">
+    <button class="btn btn-restart" onclick="restartGame()">🔄 Nuevo Juego</button>
+    <button class="btn btn-scores" onclick="showLeaderboard()">🏆 Puntuaciones</button>
+  </div>
+
+  <!-- Modal Victoria -->
+  <div class="modal" id="victoryModal">
+    <div class="modal-content">
+      <h2 class="modal-title">🎉 ¡Completado!</h2>
+      <div class="modal-stats" id="modalStats"></div>
+      <button class="btn btn-restart" onclick="restartGame()">🎮 Jugar de Nuevo</button>
+    </div>
+  </div>
+
+  <!-- Modal Leaderboard -->
+  <div class="modal" id="leaderboardModal">
+    <div class="modal-content">
+      <h2 class="modal-title">🏆 Mejores Puntuaciones</h2>
+      <div id="leaderboardContent"><div class="loading"></div></div>
+      <div style="margin-top:14px">
+        <button class="btn btn-scores" onclick="closeModal('leaderboardModal')">❌ Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ============================== JS del juego (sin cambios de lógica) ==============================
+    let gameBoard = document.getElementById('gameBoard');
+    let attemptsElement = document.getElementById('attempts');
+    let timerElement = document.getElementById('timer');
+    let pairsElement = document.getElementById('pairs');
+    let victoryModal = document.getElementById('victoryModal');
+    let leaderboardModal = document.getElementById('leaderboardModal');
+    let modalStats = document.getElementById('modalStats');
+
+    let cards = [];
+    let flippedCards = [];
+    let matchedPairs = 0;
+    let attempts = 0;
+    let totalPairs = 6;
+    let gameStarted = false;
+    let gameTimer = null;
+    let startTime = null;
+
+    async function initGame() {
+      try {
+        resetGameState();
+        gameBoard.innerHTML = '<div class="loading"></div>';
+        const response = await fetch('/api/game-config');
+        const gameConfig = await response.json();
+        totalPairs = gameConfig.totalPairs;
+        createCards(gameConfig.cards);
+        updateStats();
+      } catch (e) {
+        console.error('Error al inicializar:', e);
+        gameBoard.innerHTML = '<p>Error al cargar el juego. Inténtalo de nuevo.</p>';
+      }
+    }
+
+    function resetGameState() {
+      cards = [];
+      flippedCards = [];
+      matchedPairs = 0;
+      attempts = 0;
+      gameStarted = false;
+      startTime = null;
+      if (gameTimer) { clearInterval(gameTimer); gameTimer = null; }
+    }
+
+    function createCards(cardValues) {
+      gameBoard.innerHTML = '';
+      cardValues.forEach((value, index) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.value = value;
+        card.dataset.index = index;
+        card.style.animationDelay = \`\${index * 0.06}s\`;
+        card.innerHTML = \`
+          <div class="card-inner">
+            <div class="card-front">\${value}</div>
+            <div class="card-back"></div>
+          </div>\`;
+        card.addEventListener('click', () => handleCardClick(card));
+        gameBoard.appendChild(card);
+      });
+    }
+
+    function handleCardClick(card) {
+      if (card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      if (!gameStarted) startGame();
+      card.classList.add('flipped');
+      flippedCards.push(card);
+      if (flippedCards.length === 2) {
+        attempts++;
+        updateStats();
+        setTimeout(() => { checkForMatch(); }, 600);
+      }
+    }
+
+    function checkForMatch() {
+      const [c1, c2] = flippedCards;
+      const v1 = c1.dataset.value, v2 = c2.dataset.value;
+      if (v1 === v2) {
+        c1.classList.add('matched');
+        c2.classList.add('matched');
+        matchedPairs++;
+        updateStats();
+        if (matchedPairs === totalPairs) setTimeout(() => endGame(), 500);
+      } else {
+        setTimeout(() => {
+          c1.classList.remove('flipped');
+          c2.classList.remove('flipped');
+        }, 1000);
+      }
+      flippedCards = [];
+    }
+
+    function startGame() {
+      gameStarted = true;
+      startTime = Date.now();
+      gameTimer = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+      if (!startTime) return;
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const m = Math.floor(elapsed / 60);
+      const s = elapsed % 60;
+      timerElement.textContent = \`\${m.toString().padStart(2,'0')}:\${s.toString().padStart(2,'0')}\`;
+    }
+
+    function updateStats() {
+      attemptsElement.textContent = attempts;
+      pairsElement.textContent = \`\${matchedPairs}/\${totalPairs}\`;
+    }
+
+    async function endGame() {
+      if (gameTimer) { clearInterval(gameTimer); gameTimer = null; }
+      const finalTime = Math.floor((Date.now() - startTime) / 1000);
+      const m = Math.floor(finalTime / 60);
+      const s = finalTime % 60;
+      const timeString = \`\${m.toString().padStart(2,'0')}:\${s.toString().padStart(2,'0')}\`;
+      const efficiency = Math.max(0, Math.round((totalPairs / Math.max(attempts,1)) * 100));
+
+      modalStats.innerHTML = \`
+        <p><strong>Tiempo:</strong> \${timeString}</p>
+        <p><strong>Intentos:</strong> \${attempts}</p>
+        <p><strong>Eficiencia:</strong> \${efficiency}%</p>\`;
+
+      try{
+        await fetch('/api/save-score', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ attempts, time: finalTime, efficiency })
+        });
+      } catch(err){ console.error('Guardar score:', err); }
+
+      victoryModal.style.display = 'flex';
+    }
+
+    function restartGame() {
+      closeModal('victoryModal');
+      closeModal('leaderboardModal');
+      initGame();
+    }
+
+    async function showLeaderboard() {
+      try{
+        leaderboardModal.style.display = 'flex';
+        document.getElementById('leaderboardContent').innerHTML = '<div class="loading"></div>';
+        const res = await fetch('/api/leaderboard');
+        const data = await res.json();
+        let html = '';
+        if (data.scores && data.scores.length){
+          html = \`<table class="leaderboard-table">
+            <thead><tr><th>Pos.</th><th>Eficiencia</th><th>Tiempo</th><th>Intentos</th></tr></thead>
+            <tbody>\`;
+          data.scores.forEach((s, i)=>{
+            const m = Math.floor(s.time / 60);
+            const sec = s.time % 60;
+            html += \`<tr>
+              <td>\${i+1}</td>
+              <td>\${s.efficiency}%</td>
+              <td>\${m}:\${sec.toString().padStart(2,'0')}</td>
+              <td>\${s.attempts}</td>
+            </tr>\`;
+          });
+          html += '</tbody></table>';
+        } else {
+          html = '<p>No hay puntuaciones aún. ¡Juega una partida! 🎮</p>';
+        }
+        document.getElementById('leaderboardContent').innerHTML = html;
+      } catch(err){
+        console.error('Leaderboard:', err);
+        document.getElementById('leaderboardContent').innerHTML = '<p>Error al cargar puntuaciones.</p>';
+      }
+    }
+
+    function closeModal(id){ document.getElementById(id).style.display='none' }
+
+    window.addEventListener('load', initGame);
+  </script>
+</body>
+</html>
+  `;
+}
+
+// Servidor
+app.listen(PORT, () => {
+  console.log('🎮 ========================================');
+  console.log('🧠 JUEGO DE MEMORIA - SERVIDOR INICIADO');
+  console.log('🎮 ========================================');
+  console.log(`📡 http://localhost:${PORT}`);
+  console.log(`✅ API + Leaderboard + Neo Neon UI`);
+  console.log('🎮 ========================================');
+});
+
+app.on('error', (err) => console.error('❌ Error en el servidor:', err));
+
+process.on('SIGINT', () => {
+  console.log('\n🛑 Cerrando servidor...');
+  process.exit(0);
+});

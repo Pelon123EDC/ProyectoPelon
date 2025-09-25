@@ -1,0 +1,152 @@
+/* ===========================
+   EDC Neon Theme – styles.css
+   =========================== */
+
+/* Variables de tema */
+:root{
+  --bg-1:#07080c;
+  --bg-2:#0b0e17;
+  --surface: rgba(255,255,255,0.05);
+  --surface-strong: rgba(255,255,255,0.08);
+  --ink:#e9ecff;
+  --muted:#a6add7;
+
+  /* Neones */
+  --neon-pink:#ff3cac;
+  --neon-blue:#38b6ff;
+  --neon-purple:#7b5cff;
+  --neon-green:#18ffb2;
+  --shadow: 0 12px 40px rgba(0,0,0,.35);
+}
+
+/* Reset básico y tipografía */
+*{ box-sizing:border-box }
+html, body{ height:100% }
+html{ scroll-behavior:smooth }
+body{
+  margin:0;
+  color:var(--ink);
+  font-family: ui-sans-serif, system-ui, Segoe UI, Roboto, Ubuntu, Arial, sans-serif;
+  line-height:1.6;
+
+  /* Fondo animado suave */
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(123,92,255,0.18), transparent 60%),
+    radial-gradient(900px 500px at 90% 0%, rgba(56,182,255,0.18), transparent 60%),
+    linear-gradient(180deg, var(--bg-1), var(--bg-2));
+}
+
+/* Contenedor principal */
+.container{
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+/* Header */
+header{
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  backdrop-filter: blur(8px);
+  background: linear-gradient(90deg, rgba(255,60,172,0.06), rgba(27,29,43,0.35), rgba(24,255,178,0.06));
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 16px 20px;
+  box-shadow: var(--shadow);
+  margin-bottom: 24px;
+}
+header h1{
+  margin: 0;
+  font-size: clamp(1.4rem, 2.6vw, 2.4rem);
+  font-weight: 800;
+  letter-spacing: .5px;
+  text-shadow:
+    0 0 6px rgba(56,182,255,.6),
+    0 0 18px rgba(123,92,255,.35);
+}
+
+/* Vitrina principal */
+.vitrina-principal{
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(180deg, var(--surface), var(--surface-strong));
+  box-shadow: var(--shadow);
+  margin-bottom: 28px;
+}
+.vitrina-principal img{
+  display:block;
+  width:100%;
+  height: auto;
+  aspect-ratio: 16/9;
+  object-fit: cover;
+  filter: saturate(1.15) contrast(1.05);
+}
+.vitrina-principal p{
+  margin: 0;
+  padding: 18px 20px 22px;
+  font-size: clamp(1rem, 2vw, 1.05rem);
+  color: var(--ink);
+  border-top: 1px solid rgba(255,255,255,0.08);
+  background: linear-gradient(0deg, rgba(11,14,23,.6), rgba(11,14,23,.2));
+}
+
+/* Tarjetas de sección */
+section{
+  background: linear-gradient(180deg, var(--surface), var(--surface-strong));
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 16px;
+  padding: 18px 20px;
+  margin: 20px 0;
+  box-shadow: var(--shadow);
+}
+
+section h2{
+  margin: 0 0 12px;
+  font-size: clamp(1.15rem, 2.2vw, 1.6rem);
+  font-weight: 800;
+  letter-spacing: .3px;
+  display: inline-flex;
+  gap: 10px;
+  align-items: center;
+  /* Subrayado neon */
+  background: linear-gradient(90deg, var(--neon-pink), var(--neon-blue), var(--neon-green));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow:
+    0 0 10px rgba(56,182,255,.35),
+    0 0 22px rgba(123,92,255,.18);
+}
+
+/* Listas glam con bullets neón */
+ul{
+  list-style: none;
+  padding-left: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+li{
+  position: relative;
+  padding-left: 28px;
+  color: var(--ink);
+}
+li::before{
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .55em;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #fff 0 10%, transparent 12% 100%),
+              conic-gradient(from 0deg, var(--neon-pink), var(--neon-blue), var(--neon-green), var(--neon-purple), var(--neon-pink));
+  box-shadow:
+    0 0 8px rgba(56,182,255,.7),
+    0 0 18px rgba(123,92,255,.45);
+}
+
+/* Te*

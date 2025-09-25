@@ -1,0 +1,6 @@
+﻿node_modules/
+npm-debug.log*
+.DS_Store
+.env
+# Ignorar la carpeta vieja que rompe git add
+Practicas 1er Partamental/

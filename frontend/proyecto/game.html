@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NeoRunner • Juego</title>
+  <link rel="stylesheet" href="./game.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="../index.html">
+        <span class="logo"></span>
+        <strong>NeoRunner</strong>
+      </a>
+      <nav>
+        <a href="../index.html">Inicio</a>
+        <a href="../practicas/">Prácticas</a>
+        <a class="active" href="./game.html">Proyecto</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="stage">
+      <canvas id="game" width="900" height="360" aria-label="Lienzo del juego"></canvas>
+      <div class="hud" aria-live="polite">
+        <div><span>Score:</span> <strong id="score">0</strong></div>
+        <div><span>Nivel:</span> <strong id="level">1</strong></div>
+        <div><span>Máx:</span> <strong id="maxScore">0</strong></div>
+      </div>
+
+      <div id="overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="ov-title">
+        <h2 id="ov-title">Game Over</h2>
+        <p id="ov-msg">¡Buen intento, piloto!</p>
+        <form id="save-form" class="save">
+          <input id="player-name" type="text" maxlength="16" placeholder="Tu nombre" autocomplete="name" required />
+          <button type="submit">Guardar puntuación</button>
+        </form>
+        <div class="actions">
+          <button id="restart">Reiniciar (R)</button>
+          <button id="share">Compartir</button>
+        </div>
+        <small class="hint">Salta con ↑, W o Espacio • También puedes tocar/click</small>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <h3>Leaderboard</h3>
+      <ol id="board" class="board" aria-live="polite"></ol>
+      <button id="refresh">Actualizar</button>
+
+      <h4 style="margin-top:24px">Controles</h4>
+      <ul class="notes">
+        <li>Salto: ↑ / W / Space / Toque</li>
+        <li>Reiniciar: R</li>
+        <li>La dificultad se incrementa por nivel (velocidad y spawns).</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <a href="../index.html">← Volver al Hub</a>
+  </footer>
+
+  <script src="./api.js"></script>
+  <script src="./game.js"></script>
+</body>
+</html>
